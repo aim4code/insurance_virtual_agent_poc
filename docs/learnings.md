@@ -14,6 +14,9 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 
 ## 2026-11-29
 
+- **Decision**: the policy tool reaches the CRM over HTTP through an injected client, so the identity check stays in the CRM like a real external system; tests pass FastAPI's in-memory test client, so no server is needed. [#21]
+- **Concept**: validate tool arguments before building a URL: a strict policy-number pattern blocks path tricks such as `../callbacks` from a manipulated model. [#21]
+- **Concept**: failures become errors the model can act on: wrong identity → `identity_check_failed` (the same for an unknown policy), CRM down → `crm_unavailable`, simulated in tests with a mock transport. [#21]
 - **Concept**: the system prompt turns the guardrails into rules: search first, answer only from the articles, cite the article id, say so and offer a gestor when the KB has no answer, 2–4 plain sentences. [#18]
 - **Result**: first 5-question chat: every fact matched its cited article, a follow-up used the history, and the pet question (a deliberate KB gap) got "no information" plus a gestor offer instead of an invented answer. [#18]
 - **Finding**: the model rewrites the customer's words into a better search query ("plomos" → "daños eléctricos"), fixing a TF-IDF miss. Retrieval recall alone understates end-to-end quality. [#18]
@@ -84,3 +87,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#16]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/16
 [#17]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/17
 [#18]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/18
+[#21]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/21

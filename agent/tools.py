@@ -4,9 +4,13 @@ Tools never raise to the model: bad input or a failure comes back as a structure
 error that the model can read and act on.
 """
 
+import re
 from collections.abc import Callable
 from dataclasses import dataclass
+from datetime import date
 from typing import Any
+
+import httpx2
 
 from agent.retrieval import TfidfIndex
 
@@ -55,6 +59,71 @@ def make_search_kb(index: TfidfIndex) -> Tool:
             "additionalProperties": False,
         },
         run=search_kb,
+    )
+
+
+POLICY_NUMBER = re.compile(r"POL-[HA]-\d{6}")
+ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+
+
+def is_iso_date(text: str) -> bool:
+    """True for a real calendar date written as YYYY-MM-DD."""
+    if not ISO_DATE.fullmatch(text):
+        return False
+    try:
+        date.fromisoformat(text)
+    except ValueError:  # e.g. 1985-02-30
+        return False
+    return True
+
+
+def make_get_policy_status(crm: httpx2.Client) -> Tool:
+    def get_policy_status(arguments: dict[str, Any]) -> ToolOutput:
+        number = str(arguments.get("policy_number", "")).strip().upper()
+        birth = str(arguments.get("date_of_birth", "")).strip()
+        if not POLICY_NUMBER.fullmatch(number):
+            return error(
+                "invalid_arguments", "policy_number must look like POL-H-100001"
+            )
+        if not is_iso_date(birth):
+            return error("invalid_arguments", "date_of_birth must be YYYY-MM-DD")
+        try:
+            response = crm.get(f"/policies/{number}", params={"date_of_birth": birth})
+        except httpx2.HTTPError as exc:
+            return error("crm_unavailable", f"{type(exc).__name__}: {exc}")
+        if response.status_code == 404:
+            return error(
+                "identity_check_failed",
+                "the policy number and the date of birth do not match any policy",
+            )
+        if response.status_code != 200:
+            return error("crm_error", f"the CRM answered {response.status_code}")
+        return {"policy": response.json()}
+
+    return Tool(
+        name="get_policy_status",
+        description=(
+            "Look up the customer's own policy in the CRM: product, plan, status, "
+            "renewal date, deductible and coverages. Needs the policy number and "
+            "the holder's date of birth, both given by the customer in this "
+            "conversation; this is the identity check. Never guess them."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "policy_number": {
+                    "type": "string",
+                    "description": "Policy number, e.g. POL-H-100001.",
+                },
+                "date_of_birth": {
+                    "type": "string",
+                    "description": "Holder's date of birth as YYYY-MM-DD.",
+                },
+            },
+            "required": ["policy_number", "date_of_birth"],
+            "additionalProperties": False,
+        },
+        run=get_policy_status,
     )
 
 
