@@ -4,6 +4,7 @@ The rest of the agent only sees `ChatSession`, `ModelTurn`, `ToolCall` and
 `ToolResult`, never an SDK type.
 """
 
+import os
 from collections.abc import Sequence
 from dataclasses import dataclass
 from typing import Any, Protocol
@@ -13,7 +14,8 @@ from google.genai import types
 
 from agent.tools import Tool, ToolOutput
 
-GEMINI_MODEL = "gemini-3.6-flash"
+# Override per run, e.g. GEMINI_MODEL=gemini-3.1-flash-lite uv run python -m agent.cli
+GEMINI_MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.6-flash")
 TIMEOUT_MS = 30_000
 MAX_ATTEMPTS = 3  # the first try plus 2 retries on 429 and 5xx errors
 

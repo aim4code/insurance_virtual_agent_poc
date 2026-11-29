@@ -1,26 +1,45 @@
 """Chat with the agent in the terminal.
 
-Usage: uv run python -m agent.cli
+Start the mock CRM first: uv run uvicorn crm.app:app
+Then: uv run python -m agent.cli
 """
+
+import os
+
+import httpx2
 
 from agent.kb import load_articles
 from agent.loop import Agent, Reply
 from agent.prompts import SYSTEM_PROMPT
-from agent.providers import GeminiChat
+from agent.providers import GEMINI_MODEL, GeminiChat
 from agent.retrieval import TfidfIndex
-from agent.tools import make_search_kb
+from agent.tools import Tool, make_get_policy_status, make_search_kb
 
 QUIT = {"salir", "exit", "quit"}
+CRM_URL = os.environ.get("CRM_URL", "http://127.0.0.1:8000")
+CRM_TIMEOUT_S = 5
+# Tools whose arguments are safe to print. The others carry personal data.
+PUBLIC_ARGUMENTS = {"search_kb"}
+
+
+def build_tools(crm: httpx2.Client) -> list[Tool]:
+    return [
+        make_search_kb(TfidfIndex(load_articles())),
+        make_get_policy_status(crm),
+    ]
 
 
 def build_agent() -> Agent:
-    tools = [make_search_kb(TfidfIndex(load_articles()))]
+    tools = build_tools(httpx2.Client(base_url=CRM_URL, timeout=CRM_TIMEOUT_S))
     return Agent(GeminiChat(SYSTEM_PROMPT, tools=tools), tools)
 
 
 def trace(reply: Reply) -> str:
     """One debug line: what the agent searched for and how many tokens it used."""
-    calls = ", ".join(f"{c.name}({c.arguments})" for c in reply.tool_calls)
+    calls = ", ".join(
+        f"{c.name}({c.arguments if c.name in PUBLIC_ARGUMENTS else '…'})"
+        for c in reply.tool_calls
+    )
     tokens = f"{reply.input_tokens}+{reply.output_tokens} tokens"
     return f"  [{calls or 'no tools'}; {tokens}]"
 
@@ -28,6 +47,7 @@ def trace(reply: Reply) -> str:
 def main() -> None:
     agent = build_agent()
     print("Aseguradora Demo. Escribe 'salir' para terminar.")
+    print(f"  [model {GEMINI_MODEL}, CRM {CRM_URL}]")
     while True:
         try:
             text = input("\nTú: ").strip()
