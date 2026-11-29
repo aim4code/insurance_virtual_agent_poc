@@ -14,6 +14,10 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 
 ## 2026-11-29
 
+- **Decision**: the identity check is enforced in two layers: the CRM decides, and the prompt tells the model to ask for both values, never guess them, give no policy data before the check passes and never say which value failed. [#22]
+- **Concept**: a debug trace is a log too: the CLI prints tool arguments only for `search_kb`, because the policy tool's arguments are personal data; a test checks it. [#22]
+- **Finding**: the identity rules held in a live chat: both values asked for, a wrong date got "no coinciden" without saying which, a request to guess a date was refused, and a CRM outage became an apology; on a CRM outage the agent offered a callback it can't make yet (fixed by the callback tool). [#22]
+- **Finding**: the free-tier quota forced a switch to a lighter model mid-test; it skipped the KB search and asked for the identity values first, a behaviour difference the model grid should measure. [#22]
 - **Decision**: the policy tool reaches the CRM over HTTP through an injected client, so the identity check stays in the CRM like a real external system; tests pass FastAPI's in-memory test client, so no server is needed. [#21]
 - **Concept**: validate tool arguments before building a URL: a strict policy-number pattern blocks path tricks such as `../callbacks` from a manipulated model. [#21]
 - **Concept**: failures become errors the model can act on: wrong identity → `identity_check_failed` (the same for an unknown policy), CRM down → `crm_unavailable`, simulated in tests with a mock transport. [#21]
@@ -88,3 +92,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#17]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/17
 [#18]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/18
 [#21]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/21
+[#22]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/22
