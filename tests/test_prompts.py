@@ -8,7 +8,7 @@ from agent.tools import make_search_kb
 
 def test_system_prompt_names_the_real_tool() -> None:
     # If the tool is renamed, the prompt must follow, or the model looks for a
-    # tool that doesn´t exist.
+    # tool that doesn't exist.
     assert make_search_kb(TfidfIndex([])).name in SYSTEM_PROMPT
 
 
