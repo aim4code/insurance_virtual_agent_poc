@@ -19,7 +19,7 @@ def build_agent() -> Agent:
 
 
 def trace(reply: Reply) -> str:
-    """One debug line. what the agent searched for and how many tokens it used."""
+    """One debug line: what the agent searched for and how many tokens it used."""
     calls = ", ".join(f"{c.name}({c.arguments})" for c in reply.tool_calls)
     tokens = f"{reply.input_tokens}+{reply.output_tokens} tokens"
     return f"  [{calls or 'no tools'}; {tokens}]"
