@@ -13,6 +13,7 @@ from typing import Any
 import httpx2
 
 from agent.retrieval import TfidfIndex
+from crm.models import HandoffReason
 
 ToolOutput = dict[str, Any]
 
@@ -141,6 +142,20 @@ def make_get_policy_status(
     )
 
 
+def post_to_crm(crm: httpx2.Client, path: str, request: dict[str, Any]) -> ToolOutput:
+    """POST a request to the CRM: the created record, or a structured error."""
+    try:
+        response = crm.post(path, json=request)
+    except httpx2.HTTPError as exc:
+        return error("crm_unavailable", f"{type(exc).__name__}: {exc}")
+    if response.status_code == 422:
+        fields = sorted({str(e["loc"][-1]) for e in response.json()["detail"]})
+        return error("invalid_arguments", f"invalid fields: {','.join(fields)}")
+    if response.status_code != 201:
+        return error("crm_error", f"the CRM answered {response.status_code}")
+    return response.json()
+
+
 CALLBACK_FIELDS = ("phone", "time_window", "reason")
 
 
@@ -148,16 +163,9 @@ def make_create_callback(crm: httpx2.Client) -> Tool:
     def create_callback(arguments: dict[str, Any]) -> ToolOutput:
         # Send only the known fields. The CRM owns the validation rules.
         request = {field: arguments.get(field) for field in CALLBACK_FIELDS}
-        try:
-            response = crm.post("/callbacks", json=request)
-        except httpx2.HTTPError as exc:
-            return error("crm_unavailable", f"{type(exc).__name__}: {exc}")
-        if response.status_code == 422:
-            fields = sorted({str(e["loc"][-1]) for e in response.json()["detail"]})
-            return error("invalid_arguments", f"invalid fields: {','.join(fields)}")
-        if response.status_code != 201:
-            return error("crm_error", f"the CRM answered {response.status_code}")
-        callback = response.json()
+        callback = post_to_crm(crm, "/callbacks", request)
+        if "error" in callback:
+            return callback
         return {"callback_id": callback["id"], "time_window": callback["time_window"]}
 
     return Tool(
@@ -188,6 +196,46 @@ def make_create_callback(crm: httpx2.Client) -> Tool:
             "additionalProperties": False,
         },
         run=create_callback,
+    )
+
+
+def make_escalate_to_human(crm: httpx2.Client) -> Tool:
+    def escalate_to_human(arguments: dict[str, Any]) -> ToolOutput:
+        request = {
+            "reason": arguments.get("reason"),
+            "summary": arguments.get("summary"),
+        }
+        handoff = post_to_crm(crm, "/handoffs", request)
+        if "error" in handoff:
+            return handoff
+        return {"handoff_id": handoff["id"]}
+
+    return Tool(
+        name="escalate_to_human",
+        description=(
+            "Hand the conversation over to a human gestor now, with a summary so "
+            "the customer doesn't have to repeat themselves."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "reason": {
+                    "type": "string",
+                    "enum": [reason.value for reason in HandoffReason],
+                    "description": "Why the conversation needs a human.",
+                },
+                "summary": {
+                    "type": "string",
+                    "description": (
+                        "2-3 sentences in Spanish for the gestor: what the customer "
+                        "needs and what has been done. Never the date of birth."
+                    ),
+                },
+            },
+            "required": ["reason", "summary"],
+            "additionalProperties": False,
+        },
+        run=escalate_to_human,
     )
 
 

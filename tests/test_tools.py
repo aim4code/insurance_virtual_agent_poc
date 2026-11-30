@@ -9,11 +9,13 @@ from agent.tools import (
     Tool,
     is_iso_date,
     make_create_callback,
+    make_escalate_to_human,
     make_get_policy_status,
     make_search_kb,
     run_tool,
 )
-from crm.app import CALLBACKS, app
+from crm.app import CALLBACKS, HANDOFFS, app
+from crm.models import HandoffReason
 
 ARTICLES = [
     Article(id="agua", product="hogar", title="Daños por agua", body="Fugas."),
@@ -178,6 +180,48 @@ def test_create_callback_names_the_invalid_field(
 
 def test_create_callback_reports_an_unreachable_crm() -> None:
     output = make_create_callback(unreachable_crm()).run(CALLBACK)
+
+    assert output["error"] == "crm_unavailable"
+
+
+HANDOFF = {
+    "reason": "parte_siniestro",
+    "summary": "El cliente quiere dar parte de un golpe con su coche.",
+}
+
+
+@pytest.fixture
+def escalate() -> Tool:
+    HANDOFFS.clear()  # the CRM keeps handoffs in memory
+    return make_escalate_to_human(TestClient(app))
+
+
+def test_escalate_to_human_stores_the_handoff_in_the_crm(escalate: Tool) -> None:
+    output = escalate.run(HANDOFF)
+
+    assert output == {"handoff_id": "HO-0001"}
+    assert HANDOFFS[0].reason == HandoffReason.CLAIM_FILING
+
+
+@pytest.mark.parametrize(
+    ("arguments", "field"),
+    [
+        ({**HANDOFF, "reason": "aburrimiento"}, "reason"),
+        ({**HANDOFF, "summary": "Corto."}, "summary"),
+    ],
+)
+def test_escalate_to_human_names_the_invalid_field(
+    escalate: Tool, arguments: dict, field: str
+) -> None:
+    output = escalate.run(arguments)
+
+    assert output["error"] == "invalid_arguments"
+    assert field in output["message"]
+    assert not HANDOFFS
+
+
+def test_escalate_to_human_reports_an_unreachable_crm() -> None:
+    output = make_escalate_to_human(unreachable_crm()).run(HANDOFF)
 
     assert output["error"] == "crm_unavailable"
 

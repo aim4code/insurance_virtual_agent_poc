@@ -14,6 +14,9 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 
 ## 2026-11-30
 
+- **Decision**: two routes to a person: a callback for later, or a handoff now (`escalate_to_human`) for a claim to file, an angry customer, an explicit request or something the agent can't do; the handoff carries a summary for the gestor without the date of birth, and the agent confirms only after the CRM returns an id. [#25]
+- **Decision**: the handoff reasons the model can choose come from the CRM's own enum, so the agent can't drift from the CRM contract; the agent now imports the CRM's models the way it would use a client SDK. [#25]
+- **Iteration**: the CRM request code (connection errors, 422 → invalid fields, unexpected status) moved into one helper when a second tool needed it; the existing callback tests guarded the refactor. [#25]
 - **Decision**: the callback tool lets the CRM validate the request and turns its 422 into an error that names the bad fields, so the validation rules live in one place; the policy tool checks its own input only because that value goes into the URL. [#24]
 - **Concept**: a tool returns only what the model needs (the callback id and window), not the phone number it just sent: every returned value is another copy of personal data in the conversation history. [#24]
 - **Finding**: in live tests the model often acts before the code guardrails: it stopped calling the policy tool after 3 failures (the CRM log showed exactly 3 requests) and rejected a 5-digit phone without calling the callback tool, so those code paths are proven only by unit tests. [#24]
@@ -108,3 +111,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#22]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/22
 [#23]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/23
 [#24]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/24
+[#25]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/25

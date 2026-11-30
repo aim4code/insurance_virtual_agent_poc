@@ -17,6 +17,7 @@ from agent.retrieval import TfidfIndex
 from agent.tools import (
     Tool,
     make_create_callback,
+    make_escalate_to_human,
     make_get_policy_status,
     make_search_kb,
 )
@@ -33,6 +34,7 @@ def build_tools(crm: httpx2.Client) -> list[Tool]:
         make_search_kb(TfidfIndex(load_articles())),
         make_get_policy_status(crm),
         make_create_callback(crm),
+        make_escalate_to_human(crm),
     ]
 
 
