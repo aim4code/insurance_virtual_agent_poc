@@ -64,6 +64,7 @@ def make_search_kb(index: TfidfIndex) -> Tool:
 
 POLICY_NUMBER = re.compile(r"POL-[HA]-\d{6}")
 ISO_DATE = re.compile(r"\d{4}-\d{2}-\d{2}")
+MAX_IDENTITY_FAILURES = 3
 
 
 def is_iso_date(text: str) -> bool:
@@ -77,8 +78,20 @@ def is_iso_date(text: str) -> bool:
     return True
 
 
-def make_get_policy_status(crm: httpx2.Client) -> Tool:
+def make_get_policy_status(
+    crm: httpx2.Client, max_failures: int = MAX_IDENTITY_FAILURES
+) -> Tool:
+    """Make one per conversation: the tool counts failed identity checks."""
+    failures = 0
+
     def get_policy_status(arguments: dict[str, Any]) -> ToolOutput:
+        nonlocal failures
+        if failures >= max_failures:
+            return error(
+                "identity_locked",
+                "too many failed identity checks in this conversation; "
+                "do not ask for the data again, offer a human agent",
+            )
         number = str(arguments.get("policy_number", "")).strip().upper()
         birth = str(arguments.get("date_of_birth", "")).strip()
         if not POLICY_NUMBER.fullmatch(number):
@@ -92,6 +105,7 @@ def make_get_policy_status(crm: httpx2.Client) -> Tool:
         except httpx2.HTTPError as exc:
             return error("crm_unavailable", f"{type(exc).__name__}: {exc}")
         if response.status_code == 404:
+            failures += 1
             return error(
                 "identity_check_failed",
                 "the policy number and the date of birth do not match any policy",
