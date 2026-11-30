@@ -14,6 +14,12 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 
 ## 2026-11-30
 
+- **Decision**: the callback tool lets the CRM validate the request and turns its 422 into an error that names the bad fields, so the validation rules live in one place; the policy tool checks its own input only because that value goes into the URL. [#24]
+- **Concept**: a tool returns only what the model needs (the callback id and window), not the phone number it just sent: every returned value is another copy of personal data in the conversation history. [#24]
+- **Finding**: in live tests the model often acts before the code guardrails: it stopped calling the policy tool after 3 failures (the CRM log showed exactly 3 requests) and rejected a 5-digit phone without calling the callback tool, so those code paths are proven only by unit tests. [#24]
+- **Finding**: the CRM access log printed policy numbers and dates of birth, because the identity check sends them in the URL query; kept for easy debugging and planned to move to a POST body in the PII step. [#24]
+- **Finding**: "¿cómo doy de baja mi póliza?" got "no information" although `general-cancelacion` answers it: TF-IDF matched "dar" to `general-dar-parte` (the known baja/cancelación miss) and the model didn't retry with other words; a safe fallback but a wrong answer, kept as an eval case. [#24]
+- **Finding**: on macOS, Python's line editor (libedit) redraws one column off when the input prompt contains a newline, leaving a stale character on screen after ↑ (display only); fixed by printing the blank line separately. [#24]
 - **Decision**: at most 3 failed identity checks per conversation; after that the policy tool refuses even correct data without calling the CRM, so guessing a date of birth is blocked in code, not only by the prompt. [#23]
 - **Finding**: the limit lives in the agent, so a new conversation starts again at zero; a real insurer would also rate-limit per policy number in the CRM. [#23]
 - **Finding**: a typo in a test case (`1985-02_30`) made the impossible-date case fail the format check instead, so the calendar check had gone untested; a passing test can test the wrong thing. [#23]
@@ -101,3 +107,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#21]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/21
 [#22]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/22
 [#23]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/23
+[#24]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/24

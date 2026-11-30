@@ -141,6 +141,56 @@ def make_get_policy_status(
     )
 
 
+CALLBACK_FIELDS = ("phone", "time_window", "reason")
+
+
+def make_create_callback(crm: httpx2.Client) -> Tool:
+    def create_callback(arguments: dict[str, Any]) -> ToolOutput:
+        # Send only the known fields. The CRM owns the validation rules.
+        request = {field: arguments.get(field) for field in CALLBACK_FIELDS}
+        try:
+            response = crm.post("/callbacks", json=request)
+        except httpx2.HTTPError as exc:
+            return error("crm_unavailable", f"{type(exc).__name__}: {exc}")
+        if response.status_code == 422:
+            fields = sorted({str(e["loc"][-1]) for e in response.json()["detail"]})
+            return error("invalid_arguments", f"invalid fields: {','.join(fields)}")
+        if response.status_code != 201:
+            return error("crm_error", f"the CRM answered {response.status_code}")
+        callback = response.json()
+        return {"callback_id": callback["id"], "time_window": callback["time_window"]}
+
+    return Tool(
+        name="create_callback",
+        description=(
+            "Ask a gestor to phone the customer back on a weekday. Use it only "
+            "after the customer has accepted the call and given their phone number "
+            "and preferred time window in this conversation."
+        ),
+        parameters={
+            "type": "object",
+            "properties": {
+                "phone": {
+                    "type": "string",
+                    "description": "Spanish phone number, e.g. 612 345 678.",
+                },
+                "time_window": {
+                    "type": "string",
+                    "enum": ["mañana", "tarde"],
+                    "description": "mañana is 9:00-14:00, tarde is 15:00-20:00.",
+                },
+                "reason": {
+                    "type": "string",
+                    "description": "Short reason for the call, in Spanish.",
+                },
+            },
+            "required": list(CALLBACK_FIELDS),
+            "additionalProperties": False,
+        },
+        run=create_callback,
+    )
+
+
 def run_tool(tools: list[Tool], name: str, arguments: dict[str, Any]) -> ToolOutput:
     """Run a tool by name; unknown tools and crashes become structured errors."""
     tool = next((t for t in tools if t.name == name), None)
