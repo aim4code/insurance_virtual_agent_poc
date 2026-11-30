@@ -5,6 +5,7 @@ Then: uv run python -m agent.cli
 """
 
 import os
+import readline  # noqa: F401 (arrow keys and history in input())
 
 import httpx2
 
@@ -13,7 +14,12 @@ from agent.loop import Agent, Reply
 from agent.prompts import SYSTEM_PROMPT
 from agent.providers import GEMINI_MODEL, GeminiChat
 from agent.retrieval import TfidfIndex
-from agent.tools import Tool, make_get_policy_status, make_search_kb
+from agent.tools import (
+    Tool,
+    make_create_callback,
+    make_get_policy_status,
+    make_search_kb,
+)
 
 QUIT = {"salir", "exit", "quit"}
 CRM_URL = os.environ.get("CRM_URL", "http://127.0.0.1:8000")
@@ -26,6 +32,7 @@ def build_tools(crm: httpx2.Client) -> list[Tool]:
     return [
         make_search_kb(TfidfIndex(load_articles())),
         make_get_policy_status(crm),
+        make_create_callback(crm),
     ]
 
 
@@ -49,8 +56,9 @@ def main() -> None:
     print("Aseguradora Demo. Escribe 'salir' para terminar.")
     print(f"  [model {GEMINI_MODEL}, CRM {CRM_URL}]")
     while True:
+        print()  # not in the prompt: a newline there breaks libedit's redraw
         try:
-            text = input("\nTú: ").strip()
+            text = input("Tú: ").strip()
         except (EOFError, KeyboardInterrupt):  # Ctrl-D or Ctrl-C
             break
         if text.lower() in QUIT:

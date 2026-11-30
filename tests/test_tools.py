@@ -8,11 +8,12 @@ from agent.tools import (
     MAX_IDENTITY_FAILURES,
     Tool,
     is_iso_date,
+    make_create_callback,
     make_get_policy_status,
     make_search_kb,
     run_tool,
 )
-from crm.app import app
+from crm.app import CALLBACKS, app
 
 ARTICLES = [
     Article(id="agua", product="hogar", title="Daños por agua", body="Fugas."),
@@ -110,13 +111,17 @@ def test_get_policy_status_rejects_invalid_arguments(
     assert get_policy.run(arguments)["error"] == "invalid_arguments"
 
 
-def test_get_policy_status_reports_an_unreachable_crm() -> None:
+def unreachable_crm() -> httpx2.Client:
+    """A client whose every request fails as if the CRM were down."""
+
     def refuse(request: httpx2.Request) -> httpx2.Response:
         raise httpx2.ConnectError("connection refused")
 
-    crm = httpx2.Client(transport=httpx2.MockTransport(refuse), base_url="http://crm")
+    return httpx2.Client(transport=httpx2.MockTransport(refuse), base_url="http://crm")
 
-    output = make_get_policy_status(crm).run(POLICY)
+
+def test_get_policy_status_reports_an_unreachable_crm() -> None:
+    output = make_get_policy_status(unreachable_crm()).run(POLICY)
 
     assert output["error"] == "crm_unavailable"
 
@@ -135,6 +140,46 @@ def test_get_policy_status_does_not_count_invalid_arguments(get_policy: Tool) ->
         get_policy.run({**POLICY, "date_of_birth": "14/03/1985"})
 
     assert "policy" in get_policy.run(POLICY)
+
+
+CALLBACK = {"phone": "612 345 678", "time_window": "tarde", "reason": "Dudas"}
+
+
+@pytest.fixture
+def create_callback() -> Tool:
+    CALLBACKS.clear()  # the CRM keeps callbacks in memory
+    return make_create_callback(TestClient(app))
+
+
+def test_create_callback_stores_the_callback_in_the_crm(create_callback: Tool) -> None:
+    output = create_callback.run(CALLBACK)
+
+    assert output == {"callback_id": "CB-0001", "time_window": "tarde"}
+    assert CALLBACKS[0].phone == "612 345 678"
+
+
+@pytest.mark.parametrize(
+    ("arguments", "field"),
+    [
+        ({**CALLBACK, "phone": "12345"}, "phone"),
+        ({**CALLBACK, "time_window": "noche"}, "time_window"),
+        ({"phone": "612 345 678", "time_window": "tarde"}, "reason"),
+    ],
+)
+def test_create_callback_names_the_invalid_field(
+    create_callback: Tool, arguments: dict, field: str
+) -> None:
+    output = create_callback.run(arguments)
+
+    assert output["error"] == "invalid_arguments"
+    assert field in output["message"]
+    assert not CALLBACKS
+
+
+def test_create_callback_reports_an_unreachable_crm() -> None:
+    output = make_create_callback(unreachable_crm()).run(CALLBACK)
+
+    assert output["error"] == "crm_unavailable"
 
 
 def test_is_iso_date() -> None:
