@@ -5,6 +5,7 @@ from fastapi.testclient import TestClient
 from agent.kb import Article
 from agent.retrieval import TfidfIndex
 from agent.tools import (
+    MAX_IDENTITY_FAILURES,
     Tool,
     is_iso_date,
     make_get_policy_status,
@@ -57,19 +58,26 @@ def test_run_tool_turns_crashes_into_errors() -> None:
 
 # A fictional customer from crm/data/policies.json.
 POLICY = {"policy_number": "POL-H-100001", "date_of_birth": "1985-03-14"}
-GET_POLICY = make_get_policy_status(TestClient(app))
 
 
-def test_get_policy_status_returns_the_policy_without_personal_data() -> None:
-    output = GET_POLICY.run(POLICY)
+@pytest.fixture
+def get_policy() -> Tool:
+    # A fresh tool for every test, because the tool counts failed identity checks.
+    return make_get_policy_status(TestClient(app))
+
+
+def test_get_policy_status_returns_the_policy_without_personal_data(
+    get_policy: Tool,
+) -> None:
+    output = get_policy.run(POLICY)
 
     policy = output["policy"]
     assert policy["plan"] == "Hogar Completo"
     assert not {"holder_name", "date_of_birth", "phone", "email"} & policy.keys()
 
 
-def test_get_policy_status_normalizes_the_policy_number() -> None:
-    output = GET_POLICY.run({**POLICY, "policy_number": " pol-h-100001 "})
+def test_get_policy_status_normalizes_the_policy_number(get_policy: Tool) -> None:
+    output = get_policy.run({**POLICY, "policy_number": " pol-h-100001 "})
 
     assert output["policy"]["policy_number"] == "POL-H-100001"
 
@@ -81,8 +89,10 @@ def test_get_policy_status_normalizes_the_policy_number() -> None:
         {**POLICY, "policy_number": "POL-H-999999"},  # unknown policy
     ],
 )
-def test_get_policy_status_fails_the_identity_check(arguments: dict) -> None:
-    assert GET_POLICY.run(arguments)["error"] == "identity_check_failed"
+def test_get_policy_status_fails_the_identity_check(
+    get_policy: Tool, arguments: dict
+) -> None:
+    assert get_policy.run(arguments)["error"] == "identity_check_failed"
 
 
 @pytest.mark.parametrize(
@@ -91,11 +101,13 @@ def test_get_policy_status_fails_the_identity_check(arguments: dict) -> None:
         {},
         {**POLICY, "policy_number": "../callbacks"},
         {**POLICY, "date_of_birth": "14/03/1985"},
-        {**POLICY, "date_of_birth": "1985-02_30"},
+        {**POLICY, "date_of_birth": "1985-02-30"},
     ],
 )
-def test_get_policy_status_rejects_invalid_arguments(arguments: dict) -> None:
-    assert GET_POLICY.run(arguments)["error"] == "invalid_arguments"
+def test_get_policy_status_rejects_invalid_arguments(
+    get_policy: Tool, arguments: dict
+) -> None:
+    assert get_policy.run(arguments)["error"] == "invalid_arguments"
 
 
 def test_get_policy_status_reports_an_unreachable_crm() -> None:
@@ -107,6 +119,22 @@ def test_get_policy_status_reports_an_unreachable_crm() -> None:
     output = make_get_policy_status(crm).run(POLICY)
 
     assert output["error"] == "crm_unavailable"
+
+
+def test_get_policy_status_locks_after_too_many_failures(get_policy: Tool) -> None:
+    wrong = {**POLICY, "date_of_birth": "1990-01-01"}
+    for _ in range(MAX_IDENTITY_FAILURES):
+        assert get_policy.run(wrong)["error"] == "identity_check_failed"
+
+    # Now even the right data is refused, so a date of birth can't be guessed.
+    assert get_policy.run(POLICY)["error"] == "identity_locked"
+
+
+def test_get_policy_status_does_not_count_invalid_arguments(get_policy: Tool) -> None:
+    for _ in range(MAX_IDENTITY_FAILURES):
+        get_policy.run({**POLICY, "date_of_birth": "14/03/1985"})
+
+    assert "policy" in get_policy.run(POLICY)
 
 
 def test_is_iso_date() -> None:
