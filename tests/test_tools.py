@@ -226,6 +226,20 @@ def test_escalate_to_human_reports_an_unreachable_crm() -> None:
     assert output["error"] == "crm_unavailable"
 
 
+def test_escalate_to_human_hands_over_once_per_conversation(escalate: Tool) -> None:
+    first = escalate.run(HANDOFF)
+    second = escalate.run({**HANDOFF, "reason": "cliente_molesto"})
+
+    assert second == {"handoff_id": first["handoff_id"], "already_escalated": True}
+    assert len(HANDOFFS) == 1
+
+
+def test_escalate_to_human_retries_after_a_failed_handoff(escalate: Tool) -> None:
+    escalate.run({**HANDOFF, "summary": "Corto."})
+
+    assert escalate.run(HANDOFF) == {"handoff_id": "HO-0001"}
+
+
 def test_is_iso_date() -> None:
     assert is_iso_date("1985-03-14")
     assert not is_iso_date("19850314")

@@ -12,6 +12,13 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 **Finding** (something discovered), **Result** (a measured number),
 **Iteration** (a change driven by an earlier result or finding).
 
+## 2026-12-01
+
+- **Finding**: running all the handoff tests in one chat showed the agent kept talking after a handoff and opened three for the same conversation. [#26]
+- **Decision**: one handoff per conversation: the tool keeps the first handoff id and returns it with `already_escalated` instead of creating another; a failed attempt doesn't count, so the agent can retry. [#26]
+- **Result**: in the live rerun the model did call the tool a second time, got the same id back, and the CRM logged a single handoff; unlike the identity lock, the code guardrail ran in a real chat, not only in unit tests. [#26]
+- **Finding**: the same opening message ("quiero dar parte") handed off at once in one run and asked for the policy number and date of birth first in the next; one chat can't show how often a behaviour happens, so eval cases need labels and possibly several runs. [#26]
+
 ## 2026-11-30
 
 - **Decision**: two routes to a person: a callback for later, or a handoff now (`escalate_to_human`) for a claim to file, an angry customer, an explicit request or something the agent can't do; the handoff carries a summary for the gestor without the date of birth, and the agent confirms only after the CRM returns an id. [#25]
@@ -112,3 +119,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#23]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/23
 [#24]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/24
 [#25]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/25
+[#26]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/26

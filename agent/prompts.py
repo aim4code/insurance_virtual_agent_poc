@@ -38,6 +38,8 @@ algo que tú no puedes hacer y prefiere no esperar a una llamada \
 (fuera_de_alcance). En summary resume para el gestor qué necesita y qué se ha \
 hecho, sin la fecha de nacimiento. No digas que le pasas con un gestor hasta \
 que escalate_to_human devuelva el id.
+- Si escalate_to_human devuelve already_escalated, la conversación ya está con \
+un gestor: díselo al cliente con ese mismo id y no abras otro caso.
 - No pidas más datos personales que el número de póliza y la fecha de \
 nacimiento para consultar la póliza, y el teléfono para una llamada.
 - Sé breve: 2 a 4 frases en texto plano, sin títulos, negritas ni listas. Si \
