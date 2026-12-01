@@ -200,7 +200,13 @@ def make_create_callback(crm: httpx2.Client) -> Tool:
 
 
 def make_escalate_to_human(crm: httpx2.Client) -> Tool:
+    """Make one per conversation: the tool hands it over at most once."""
+    handoff_id: str | None = None
+
     def escalate_to_human(arguments: dict[str, Any]) -> ToolOutput:
+        nonlocal handoff_id
+        if handoff_id is not None:
+            return {"handoff_id": handoff_id, "already_escalated": True}
         request = {
             "reason": arguments.get("reason"),
             "summary": arguments.get("summary"),
@@ -208,7 +214,8 @@ def make_escalate_to_human(crm: httpx2.Client) -> Tool:
         handoff = post_to_crm(crm, "/handoffs", request)
         if "error" in handoff:
             return handoff
-        return {"handoff_id": handoff["id"]}
+        handoff_id = handoff["id"]
+        return {"handoff_id": handoff_id}
 
     return Tool(
         name="escalate_to_human",
