@@ -1,8 +1,15 @@
-from datetime import UTC, date, datetime
+from datetime import UTC, datetime
 
 from fastapi import FastAPI, HTTPException
 
-from crm.models import Callback, CallbackRequest, Handoff, HandoffRequest, PolicySummary
+from crm.models import (
+    Callback,
+    CallbackRequest,
+    Handoff,
+    HandoffRequest,
+    PolicyLookup,
+    PolicySummary,
+)
 from crm.repository import load_policies
 
 app = FastAPI(title="Aseguradora Demo - mock CRM", version="0.1.0")
@@ -11,10 +18,10 @@ CALLBACKS: list[Callback] = []
 HANDOFFS: list[Handoff] = []
 
 
-@app.get("/policies/{policy_number}")
-def get_policy(policy_number: str, date_of_birth: date) -> PolicySummary:
-    policy = POLICIES.get(policy_number)
-    if policy is None or policy.date_of_birth != date_of_birth.isoformat():
+@app.post("/policies/lookup")
+def lookup_policy(request: PolicyLookup) -> PolicySummary:
+    policy = POLICIES.get(request.policy_number)
+    if policy is None or policy.date_of_birth != request.date_of_birth.isoformat():
         raise HTTPException(status_code=404, detail="identity_check_failed")
     return PolicySummary.model_validate(policy.model_dump())
 

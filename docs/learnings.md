@@ -12,6 +12,11 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 **Finding** (something discovered), **Result** (a measured number),
 **Iteration** (a change driven by an earlier result or finding).
 
+## 2026-12-02
+
+- **Finding**: the CRM's access log printed the policy number and date of birth on every identity check, because both travelled in the URL; URLs are logged by servers, proxies and monitoring tools by default, request bodies aren't. [#27]
+- **Decision**: the identity check is now a `POST /policies/lookup` with both values in the body; a test pins the exact URL the tool calls, so personal data can't creep back into it. [#27]
+
 ## 2026-12-01
 
 - **Finding**: running all the handoff tests in one chat showed the agent kept talking after a handoff and opened three for the same conversation. [#26]
@@ -120,3 +125,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#24]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/24
 [#25]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/25
 [#26]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/26
+[#27]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/27

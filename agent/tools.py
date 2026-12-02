@@ -102,7 +102,10 @@ def make_get_policy_status(
         if not is_iso_date(birth):
             return error("invalid_arguments", "date_of_birth must be YYYY-MM-DD")
         try:
-            response = crm.get(f"/policies/{number}", params={"date_of_birth": birth})
+            response = crm.post(
+                "/policies/lookup",
+                json={"policy_number": number, "date_of_birth": birth},
+            )
         except httpx2.HTTPError as exc:
             return error("crm_unavailable", f"{type(exc).__name__}: {exc}")
         if response.status_code == 404:
