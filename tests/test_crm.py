@@ -1,3 +1,4 @@
+import httpx2
 import pytest
 from fastapi.testclient import TestClient
 
@@ -23,23 +24,28 @@ def client() -> TestClient:
     return TestClient(app)
 
 
-# GET /policies
+# POST /policies/lookup
 
 
-def test_get_policy_with_correct_dob_returns_summary(client: TestClient) -> None:
-    response = client.get(
-        f"/policies/{VALID_POLICY}", params={"date_of_birth": VALID_DOB}
+def lookup(
+    client: TestClient, policy_number: str, date_of_birth: str
+) -> httpx2.Response:
+    return client.post(
+        "/policies/lookup",
+        json={"policy_number": policy_number, "date_of_birth": date_of_birth},
     )
+
+
+def test_lookup_policy_with_correct_dob_returns_summary(client: TestClient) -> None:
+    response = lookup(client, VALID_POLICY, VALID_DOB)
     assert response.status_code == 200
     body = response.json()
     assert body["policy_number"] == VALID_POLICY
     assert body["status"] == "activa"
 
 
-def test_get_policy_never_returns_personal_data(client: TestClient) -> None:
-    response = client.get(
-        f"/policies/{VALID_POLICY}", params={"date_of_birth": VALID_DOB}
-    )
+def test_lookup_policy_never_returns_personal_data(client: TestClient) -> None:
+    response = lookup(client, VALID_POLICY, VALID_DOB)
     body = response.json()
     for field in ["holder_name", "date_of_birth", "phone", "email"]:
         assert field not in body
@@ -52,20 +58,16 @@ def test_get_policy_never_returns_personal_data(client: TestClient) -> None:
         ("POL-H-999999", VALID_DOB),  # unknown policy
     ],
 )
-def test_get_policy_identity_failures_look_the_same(
+def test_lookup_policy_identity_failures_look_the_same(
     client: TestClient, policy_number: str, date_of_birth: str
 ) -> None:
-    response = client.get(
-        f"/policies/{policy_number}", params={"date_of_birth": date_of_birth}
-    )
+    response = lookup(client, policy_number, date_of_birth)
     assert response.status_code == 404
     assert response.json() == {"detail": "identity_check_failed"}
 
 
-def test_get_policy_rejects_badly_formatted_dob(client: TestClient) -> None:
-    response = client.get(
-        f"/policies/{VALID_POLICY}", params={"date_of_birth": "14/03/1985"}
-    )
+def test_lookup_policy_rejects_badly_formatted_dob(client: TestClient) -> None:
+    response = lookup(client, VALID_POLICY, "14/03/1985")
     assert response.status_code == 422
 
 

@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from enum import StrEnum
 from typing import Literal
 
@@ -7,6 +7,13 @@ from pydantic import BaseModel, Field
 PolicyStatus = Literal[
     "activa", "suspendida_impago", "cancelada", "pendiente_renovacion"
 ]
+
+
+class PolicyLookup(BaseModel):
+    """The identity check. Sent in the body: URLs end up in access logs."""
+
+    policy_number: str
+    date_of_birth: date
 
 
 class PolicySummary(BaseModel):

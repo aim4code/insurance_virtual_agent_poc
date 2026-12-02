@@ -128,6 +128,19 @@ def test_get_policy_status_reports_an_unreachable_crm() -> None:
     assert output["error"] == "crm_unavailable"
 
 
+def test_get_policy_status_keeps_personal_data_out_of_the_url() -> None:
+    urls: list[str] = []
+
+    def record(request: httpx2.Request) -> httpx2.Response:
+        urls.append(str(request.url))
+        return httpx2.Response(404)
+
+    crm = httpx2.Client(transport=httpx2.MockTransport(record), base_url="http://crm")
+    make_get_policy_status(crm).run(POLICY)
+
+    assert urls == ["http://crm/policies/lookup"]
+
+
 def test_get_policy_status_locks_after_too_many_failures(get_policy: Tool) -> None:
     wrong = {**POLICY, "date_of_birth": "1990-01-01"}
     for _ in range(MAX_IDENTITY_FAILURES):
