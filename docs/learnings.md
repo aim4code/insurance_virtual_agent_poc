@@ -14,6 +14,11 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 
 ## 2026-12-02
 
+## 2026-12-02
+
+- **Decision**: personal data is redacted by one function before anything reaches a log: patterns for free text (email, policy number, DNI/NIE, dates, Spanish phones) and whole-value hiding for sensitive keys (date of birth, name, phone, email); typed placeholders like `[PHONE]` keep the log reviewable without the values. [#28]
+- **Decision**: dates are redacted too, although the guardrail list didn't name them, because the date of birth is the identity secret; names in free text are a known gap, since catching them would need entity recognition. [#28]
+- **Result**: the patterns catch every phone, email, policy number and date of birth of the 20 seed customers and change nothing in the 40 KB articles; the tests cover both misses and false positives. [#28]
 - **Finding**: the CRM's access log printed the policy number and date of birth on every identity check, because both travelled in the URL; URLs are logged by servers, proxies and monitoring tools by default, request bodies aren't. [#27]
 - **Decision**: the identity check is now a `POST /policies/lookup` with both values in the body; a test pins the exact URL the tool calls, so personal data can't creep back into it. [#27]
 
@@ -126,3 +131,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#25]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/25
 [#26]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/26
 [#27]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/27
+[#28]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/28
