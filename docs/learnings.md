@@ -12,7 +12,11 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 **Finding** (something discovered), **Result** (a measured number),
 **Iteration** (a change driven by an earlier result or finding).
 
-## 2026-12-02
+## 2026-12-06
+
+- **Result**: the first real log made the handoff reviewable: reason `parte_siniestro`, a summary without the date of birth, no policy number or date of birth anywhere in the file, 1.6–3.0 s per turn; the renewal date also shows as `[DATE]`, the visible cost of redacting all dates. [#29]
+- **Decision**: every chat writes a JSONL log, one line per turn (message, reply, tool calls with arguments, tokens, latency, or the provider error), redacted before it's written; tool outputs are left out for now to keep lines small, and the logs stay out of git. [#29]
+- **Concept**: only the content of a log line is redacted, not its metadata: redacting the timestamp or conversation id would risk mangling them into `[DATE]` without protecting anyone. [#29]
 
 ## 2026-12-02
 
@@ -132,3 +136,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#26]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/26
 [#27]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/27
 [#28]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/28
+[#29]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/29
