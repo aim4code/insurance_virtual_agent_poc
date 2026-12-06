@@ -8,7 +8,6 @@ from typing import Any
 
 from agent.loop import Reply
 from agent.redact import redact
-from tests.test_loop import turn
 
 LOG_DIR = Path("logs")
 
