@@ -6,10 +6,12 @@ Then: uv run python -m agent.cli
 
 import os
 import readline  # noqa: F401 (arrow keys and history in input())
+import time
 
 import httpx2
 
 from agent.kb import load_articles
+from agent.logs import ConversationLog, turn_record
 from agent.loop import Agent, Reply
 from agent.prompts import SYSTEM_PROMPT
 from agent.providers import GEMINI_MODEL, GeminiChat
@@ -55,8 +57,9 @@ def trace(reply: Reply) -> str:
 
 def main() -> None:
     agent = build_agent()
+    log = ConversationLog(model=GEMINI_MODEL)
     print("Aseguradora Demo. Escribe 'salir' para terminar.")
-    print(f"  [model {GEMINI_MODEL}, CRM {CRM_URL}]")
+    print(f"  [model {GEMINI_MODEL}, CRM {CRM_URL}, log{log.path}]")
     while True:
         print()  # not in the prompt: a newline there breaks libedit's redraw
         try:
@@ -67,11 +70,15 @@ def main() -> None:
             break
         if not text:
             continue
+        started = time.perf_counter()
         try:
             reply = agent.reply(text)
         except Exception as error:  # e.g. a 429 from the free tier after retries
-            print(f"  [error {type(error).__name__}: {str(error)[:120]}]")
+            message = f"{type(error).__name__}: {error}"
+            log.write({"user": text, "error": message[:500]})
+            print(f"  [error {message[:120]}]")
             continue
+        log.write(turn_record(text, reply, time.perf_counter() - started))
         print(f"\nAsistente: {reply.text}")
         print(trace(reply))
 

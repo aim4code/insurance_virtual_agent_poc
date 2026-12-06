@@ -221,3 +221,6 @@ __marimo__/
 
 # macOS Finder metadata
 .DS_Store
+
+# Conversation logs (redacted, but local only)
+logs/
