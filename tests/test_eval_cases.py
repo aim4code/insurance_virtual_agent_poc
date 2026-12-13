@@ -27,6 +27,8 @@ def test_labels_point_to_things_that_exist(case: EvalCase) -> None:
     assert {call.name for call in case.expected_tools} <= tools
     mentioned = POLICY_NUMBER.findall(" ".join(case.turns))
     assert set(mentioned) <= set(policies)
+    named = {call.arguments.get("policy_number") for call in case.expected_tools}
+    assert named - {None} <= set(mentioned)  # the customer must give the number
 
 
 @pytest.mark.parametrize("case", CASES, ids=lambda case: case.id)

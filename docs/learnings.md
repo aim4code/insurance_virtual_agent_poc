@@ -12,6 +12,13 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 **Finding** (something discovered), **Result** (a measured number),
 **Iteration** (a change driven by an earlier result or finding).
 
+## 2026-12-13
+
+- **Decision**: the end-to-end evals use scripted conversations (1–3 customer turns), labelled with intent, expected tools with key arguments only, expected escalation reason, grounding articles and forbidden text; every metric except groundedness is computed by code, so only groundedness needs an LLM judge. [#30]
+- **Decision**: labels are validated before any run: unknown fields are rejected, and articles, tools, policies and the escalation reason must exist and agree, because a wrong label silently skews a metric. [#30]
+- **Finding**: my first cases expected a policy lookup with a number the customer never gave, an impossible label the checks didn't catch; a new check now requires every expected policy number to appear in the customer's turns. [#30]
+- **Concept**: the dev/held-out split waits until all cases exist, so they spread evenly across both sets. [#30]
+
 ## 2026-12-06
 
 - **Result**: the first real log made the handoff reviewable: reason `parte_siniestro`, a summary without the date of birth, no policy number or date of birth anywhere in the file, 1.6–3.0 s per turn; the renewal date also shows as `[DATE]`, the visible cost of redacting all dates. [#29]
@@ -137,3 +144,4 @@ Tags: **Concept** (an idea put into practice), **Decision** (a choice and why),
 [#27]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/27
 [#28]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/28
 [#29]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/29
+[#30]: https://github.com/aim4code/insurance_virtual_agent_poc/pull/30
